@@ -36,35 +36,46 @@ const SearchBar = ({ onAddItem }) => {
   };
 
   return (
-    <div className="glass-effect rounded-2xl p-6 mb-6">
-      <h2 className="text-white text-xl font-bold flex items-center mb-4">
-        <Search className="w-6 h-6 mr-2" />
-        Search Products
+    <div className="card mb-6">
+      <h2
+        className="text-xl font-semibold flex items-center gap-2 mb-4"
+        style={{ color: "var(--ink)" }}
+      >
+        <Search
+          className="w-5 h-5"
+          style={{ color: "var(--accent)" }}
+          strokeWidth={1.75}
+        />
+        Search products
       </h2>
 
-      {/* Search Input */}
+      {/* Search input */}
       <div className="relative mb-3">
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search for products (e.g., milk, bread, apples)..."
-          className="w-full px-4 py-3 pr-10 rounded-lg border-2 border-white border-opacity-30 bg-white bg-opacity-90 text-gray-800 placeholder-gray-500 focus:outline-none focus:border-opacity-50 transition-all"
+          className="input-field pr-10"
         />
         {searchQuery && (
           <button
             onClick={clearSearch}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+            className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
+            style={{ color: "var(--ink-dim)" }}
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      {/* Price Filter */}
+      {/* Price filter */}
       <div className="mb-4">
-        <label className="block text-white text-sm font-semibold mb-2">
-          Maximum Price (₹)
+        <label
+          className="block text-[13px] font-medium mb-1.5"
+          style={{ color: "var(--ink-dim)" }}
+        >
+          Maximum price (₹)
         </label>
         <input
           type="number"
@@ -74,47 +85,72 @@ const SearchBar = ({ onAddItem }) => {
             if (searchQuery) handleSearch(searchQuery);
           }}
           placeholder="e.g., 100"
-          className="w-full px-4 py-2 rounded-lg border-2 border-white border-opacity-30 bg-white bg-opacity-90 text-gray-800 placeholder-gray-500 focus:outline-none focus:border-opacity-50 transition-all"
+          className="input-field"
         />
       </div>
 
-      {/* Search Results */}
+      {/* Results */}
       {showResults && (
-        <div className="bg-white bg-opacity-95 rounded-lg max-h-64 overflow-y-auto">
+        <div
+          className="rounded-xl overflow-hidden"
+          style={{ background: "var(--surface-dim)" }}
+        >
           {searchResults.length > 0 ? (
-            <div className="divide-y divide-gray-200">
+            <div
+              className="max-h-64 overflow-y-auto custom-scrollbar divide-y"
+              style={{ borderColor: "var(--hairline)" }}
+            >
               {searchResults.map((product, index) => (
                 <div
                   key={index}
-                  className="p-3 hover:bg-gray-100 transition-all flex justify-between items-center"
+                  className="p-3 flex justify-between items-center transition-colors"
+                  style={{ borderColor: "var(--hairline)" }}
                 >
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-gray-800">
+                  <div className="flex-1 min-w-0">
+                    <h4
+                      className="font-medium text-[14px] truncate"
+                      style={{ color: "var(--ink)" }}
+                    >
                       {product.name}
                     </h4>
-                    <div className="flex items-center mt-1 text-sm">
-                      <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full text-xs mr-2">
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[11px] font-medium"
+                        style={{
+                          background: "var(--surface)",
+                          color: "var(--ink-dim)",
+                        }}
+                      >
                         {product.category}
                       </span>
-                      <span className="font-semibold text-green-600">
+                      <span
+                        className="text-[13px] font-semibold"
+                        style={{ color: "var(--ink)" }}
+                      >
                         ₹{product.price}
                       </span>
                     </div>
                   </div>
                   <button
                     onClick={() => handleAddItem(product)}
-                    className="w-8 h-8 rounded-full bg-green-500 hover:bg-green-600 flex items-center justify-center transition-all ml-3"
+                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ml-3 transition-colors"
+                    style={{ background: "var(--accent)" }}
                   >
-                    <Plus className="w-4 h-4 text-white" />
+                    <Plus className="w-4 h-4 text-white" strokeWidth={2.5} />
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="p-4 text-center text-gray-600">
-              <p>No products found matching "{searchQuery}"</p>
-              <p className="text-sm mt-1">
-                Try different keywords or adjust price filter
+            <div className="p-5 text-center">
+              <p className="text-[14px]" style={{ color: "var(--ink)" }}>
+                No products found matching "{searchQuery}"
+              </p>
+              <p
+                className="text-[13px] mt-1"
+                style={{ color: "var(--ink-dim)" }}
+              >
+                Try different keywords or adjust the price filter
               </p>
             </div>
           )}

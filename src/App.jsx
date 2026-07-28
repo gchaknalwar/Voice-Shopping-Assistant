@@ -1,9 +1,18 @@
 import { useState, useEffect } from "react";
-import { Trash2, Download, Upload } from "lucide-react";
+import {
+  Trash2,
+  Download,
+  Upload,
+  ShoppingCart,
+  Mic,
+  Sparkles,
+  Smartphone,
+} from "lucide-react";
 import VoiceInput from "./components/VoiceInput";
 import ShoppingList from "./components/ShoppingList";
 import SmartSuggestions from "./components/SmartSuggestions";
 import SearchBar from "./components/SearchBar";
+import CategoryView from "./components/CategoryView";
 import suggestionService from "./services/suggestionService";
 import {
   getShoppingList,
@@ -15,10 +24,9 @@ import {
   addToHistory,
 } from "./utils/localStorage";
 
-// Generate random price for items without database entry
-const generateRandomPrice = () => {
-  return Math.round((Math.random() * 40 + 5) * 100) / 100;
-};
+// Generate random price for items without a database entry
+const generateRandomPrice = () =>
+  Math.round((Math.random() * 40 + 5) * 100) / 100;
 
 function App() {
   const [shoppingList, setShoppingList] = useState([]);
@@ -30,51 +38,41 @@ function App() {
   const [notification, setNotification] = useState("");
   const [showCategoryView, setShowCategoryView] = useState(false);
 
-  // Load shopping list on mount
   useEffect(() => {
     const list = getShoppingList();
     setShoppingList(list);
     updateSuggestions(list);
   }, []);
 
-  // Update suggestions when list changes
   const updateSuggestions = (list) => {
-    const newSuggestions = suggestionService.getRecommendations(list);
-    setSuggestions(newSuggestions);
+    setSuggestions(suggestionService.getRecommendations(list));
   };
 
-  // Show notification
   const showNotification = (message) => {
     setNotification(message);
     setTimeout(() => setNotification(""), 3000);
   };
 
-  // Handle voice command
   const handleVoiceCommand = (parsedCommand) => {
-    console.log("Parsed command:", parsedCommand);
-
     switch (parsedCommand.command) {
       case "ADD":
         if (parsedCommand.itemName) {
-          // Try to get price from database
           const products = suggestionService.searchProducts(
-            parsedCommand.itemName
+            parsedCommand.itemName,
           );
-          const price = products.length > 0
-          ? products[0].price
-          : generateRandomPrice();
-
+          const price =
+            products.length > 0 ? products[0].price : generateRandomPrice();
           handleAddItem(
             parsedCommand.itemName,
             parsedCommand.category,
             price,
-            parsedCommand.quantity
+            parsedCommand.quantity,
           );
           showNotification(
-            `✅ Added ${parsedCommand.quantity}x ${parsedCommand.itemName}`
+            `Added ${parsedCommand.quantity}× ${parsedCommand.itemName}`,
           );
         } else {
-          showNotification("⚠️ Could not understand the item name");
+          showNotification("Couldn't understand the item name");
         }
         break;
 
@@ -82,40 +80,36 @@ function App() {
         if (parsedCommand.itemName) {
           handleRemoveByName(parsedCommand.itemName);
         } else {
-          showNotification("⚠️ Could not understand which item to remove");
+          showNotification("Couldn't understand which item to remove");
         }
         break;
 
       case "CLEAR":
         handleClearList();
-        showNotification("🗑️ Shopping list cleared");
         break;
 
       case "SHOW":
-        showNotification("📋 Showing your shopping list");
+        showNotification("Showing your shopping list");
         break;
 
       case "SEARCH":
         if (parsedCommand.itemName) {
-          showNotification(`🔍 Search for: ${parsedCommand.itemName}`);
+          showNotification(`Searching for "${parsedCommand.itemName}"`);
         }
         break;
 
       default:
         showNotification(
-          '❓ Command not recognized. Try "Add milk" or "Remove bread"'
+          'Command not recognized — try "Add milk" or "Remove bread"',
         );
     }
   };
 
-  // Add item to list
   const handleAddItem = (name, category, price = 0, quantity = 1) => {
-    // Check if item already exists
     const existingItem = shoppingList.find(
-      (item) => item.name.toLowerCase() === name.toLowerCase()
+      (item) => item.name.toLowerCase() === name.toLowerCase(),
     );
 
-    // If price not provided, try to find from database
     if (price === 0) {
       const products = suggestionService.searchProducts(name);
       if (products.length > 0) {
@@ -125,45 +119,41 @@ function App() {
     }
 
     if (existingItem) {
-      // Update quantity
       const updatedList = updateShoppingListItem(existingItem.id, {
         quantity: existingItem.quantity + quantity,
       });
       setShoppingList(updatedList);
-      showNotification(`✅ Updated ${name} quantity`);
+      showNotification(`Updated ${name} quantity`);
     } else {
-      // Add new item
       const newItem = addToShoppingList({ name, category, price, quantity });
       const updatedList = getShoppingList();
       setShoppingList(updatedList);
       addToHistory(newItem);
       updateSuggestions(updatedList);
+      showNotification(`Added ${name}`);
     }
   };
 
-  // Remove item by ID
   const handleRemoveItem = (itemId) => {
     const updatedList = removeFromShoppingList(itemId);
     setShoppingList(updatedList);
     updateSuggestions(updatedList);
-    showNotification("🗑️ Item removed");
+    showNotification("Item removed");
   };
 
-  // Remove item by name (from voice command)
   const handleRemoveByName = (name) => {
     const item = shoppingList.find((item) =>
-      item.name.toLowerCase().includes(name.toLowerCase())
+      item.name.toLowerCase().includes(name.toLowerCase()),
     );
 
     if (item) {
       handleRemoveItem(item.id);
-      showNotification(`✅ Removed ${item.name}`);
+      showNotification(`Removed ${item.name}`);
     } else {
-      showNotification(`⚠️ Could not find "${name}" in your list`);
+      showNotification(`Couldn't find "${name}" in your list`);
     }
   };
 
-  // Toggle item completion
   const handleToggleComplete = (itemId) => {
     const updatedList = updateShoppingListItem(itemId, {
       completed: !shoppingList.find((item) => item.id === itemId).completed,
@@ -171,46 +161,39 @@ function App() {
     setShoppingList(updatedList);
   };
 
-  // Update item quantity
   const handleUpdateQuantity = (itemId, newQuantity) => {
     if (newQuantity < 1) return;
-
     const updatedList = updateShoppingListItem(itemId, {
       quantity: newQuantity,
     });
     setShoppingList(updatedList);
   };
 
-  // Clear entire list
   const handleClearList = () => {
-    if (window.confirm("Are you sure you want to clear the entire list?")) {
+    if (window.confirm("Clear your entire list? This can't be undone.")) {
       clearShoppingList();
       setShoppingList([]);
       updateSuggestions([]);
+      showNotification("List cleared");
     }
   };
 
-  // Add suggestion to list
   const handleAddSuggestion = (name, category, price = 50) => {
     handleAddItem(name, category, price, 1);
-    showNotification(`✅ Added ${name} from suggestions`);
   };
 
-  // Export list as JSON
   const handleExportList = () => {
     const dataStr = JSON.stringify(shoppingList, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `shopping-list-${
-      new Date().toISOString().split("T")[0]
-    }.json`;
+    link.download = `shopping-list-${new Date().toISOString().split("T")[0]}.json`;
     link.click();
-    showNotification("📥 List exported successfully");
+    URL.revokeObjectURL(url);
+    showNotification("List exported");
   };
 
-  // Import list from JSON
   const handleImportList = (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -222,76 +205,107 @@ function App() {
         saveShoppingList(importedList);
         setShoppingList(importedList);
         updateSuggestions(importedList);
-        showNotification("📤 List imported successfully");
+        showNotification("List imported");
       } catch (error) {
-        showNotification("❌ Error importing list");
+        showNotification("Error importing list");
         console.error("Import error:", error);
       }
     };
     reader.readAsText(file);
+    event.target.value = "";
   };
 
   return (
-    <div className="min-h-screen py-8 px-4">
+    <div
+      className="min-h-screen py-10 px-4"
+      style={{ background: "var(--surface-dim)" }}
+    >
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-8 fade-in">
-          <div className="inline-block mb-4">
-            <div className="text-7xl floating">🛒</div>
+        <header className="text-center mb-10 fade-in">
+          <div
+            className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-5 floating"
+            style={{
+              background: "var(--surface)",
+              boxShadow:
+                "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+            }}
+          >
+            <ShoppingCart
+              className="w-7 h-7"
+              style={{ color: "var(--accent)" }}
+              strokeWidth={1.75}
+            />
           </div>
-          <h1 className="text-6xl font-extrabold text-white mb-3 drop-shadow-2xl">
+          <h1 className="text-5xl mb-3" style={{ color: "var(--ink)" }}>
             Voice Shopping Assistant
           </h1>
-          <p className="text-white text-xl opacity-90 font-medium">
-            Your smart voice-powered shopping companion ✨
+          <p className="text-lg" style={{ color: "var(--ink-dim)" }}>
+            Your smart, voice-powered shopping companion
           </p>
-          <div className="mt-4 flex justify-center gap-4 text-sm text-white opacity-80">
-            <span>🎤 Voice Commands</span>
-            <span>•</span>
-            <span>🤖 AI Suggestions</span>
-            <span>•</span>
-            <span>📱 Mobile Ready</span>
+          <div
+            className="mt-5 flex justify-center gap-6 text-[13px] font-medium"
+            style={{ color: "var(--ink-dim)" }}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Mic className="w-3.5 h-3.5" /> Voice commands
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" /> AI suggestions
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Smartphone className="w-3.5 h-3.5" /> Mobile ready
+            </span>
           </div>
-        </div>
+        </header>
 
         {/* Notification */}
         {notification && (
-          <div className="fixed top-8 right-8 z-50 bg-white rounded-2xl shadow-2xl px-8 py-5 animate-bounce-slow border-l-4 border-green-500 fade-in max-w-md">
-            <p className="text-gray-800 font-bold text-lg">{notification}</p>
+          <div
+            className="fixed top-6 right-6 z-50 rounded-2xl px-6 py-4 fade-in max-w-sm"
+            style={{
+              background: "var(--surface)",
+              boxShadow:
+                "0 4px 8px rgba(0,0,0,0.06), 0 24px 48px rgba(0,0,0,0.10)",
+              borderLeft: "3px solid var(--accent)",
+            }}
+          >
+            <p
+              className="text-[15px] font-medium"
+              style={{ color: "var(--ink)" }}
+            >
+              {notification}
+            </p>
           </div>
         )}
 
-        {/* Main Content */}
+        {/* Main content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column - Voice & Search */}
-          <div className="lg:col-span-1">
-            {/* Voice Input */}
+          {/* Left column — voice, search, actions */}
+          <div className="lg:col-span-1 space-y-6">
             <VoiceInput onCommandReceived={handleVoiceCommand} />
-
-            {/* Search Bar */}
             <SearchBar onAddItem={handleAddItem} />
 
-            {/* Action Buttons */}
-            <div className="glass-effect rounded-2xl p-4 space-y-2">
+            <div className="card space-y-2">
               <button
                 onClick={() => setShowCategoryView(!showCategoryView)}
                 className="w-full btn-primary"
               >
-                {showCategoryView ? "📋 List View" : "📦 Category View"}
+                {showCategoryView ? "List view" : "Category view"}
               </button>
 
               <button
                 onClick={handleExportList}
-                className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 flex items-center justify-center"
                 disabled={shoppingList.length === 0}
+                className="w-full btn-secondary flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Download className="w-5 h-5 mr-2" />
-                Export List
+                <Download className="w-4 h-4" />
+                Export list
               </button>
 
-              <label className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 flex items-center justify-center cursor-pointer">
-                <Upload className="w-5 h-5 mr-2" />
-                Import List
+              <label className="w-full btn-secondary flex items-center justify-center gap-2 cursor-pointer">
+                <Upload className="w-4 h-4" />
+                Import list
                 <input
                   type="file"
                   accept=".json"
@@ -302,26 +316,35 @@ function App() {
 
               <button
                 onClick={handleClearList}
-                className="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 flex items-center justify-center"
                 disabled={shoppingList.length === 0}
+                className="w-full rounded-full font-medium transition-all py-3 px-6 text-[15px] disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  color: "#d70015",
+                  background: "rgba(215, 0, 21, 0.08)",
+                }}
               >
-                <Trash2 className="w-5 h-5 mr-2" />
-                Clear All
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Trash2 className="w-4 h-4" />
+                  Clear all
+                </span>
               </button>
             </div>
           </div>
 
-          {/* Right Column - Shopping List & Suggestions */}
-          <div className="lg:col-span-2">
-            {/* Smart Suggestions */}
+          {/* Right column — suggestions and list */}
+          <div className="lg:col-span-2 space-y-6">
             <SmartSuggestions
               suggestions={suggestions}
               onAddSuggestion={handleAddSuggestion}
             />
 
-            {/* Shopping List or Category View */}
             {showCategoryView ? (
-              <CategoryView items={shoppingList} />
+              <CategoryView
+                items={shoppingList}
+                onToggleComplete={handleToggleComplete}
+                onRemove={handleRemoveItem}
+                onUpdateQuantity={handleUpdateQuantity}
+              />
             ) : (
               <ShoppingList
                 items={shoppingList}
@@ -334,20 +357,26 @@ function App() {
         </div>
 
         {/* Footer */}
-        <div className="text-center mt-12 glass-effect rounded-2xl p-6">
-          <p className="text-white text-base font-semibold mb-2">
-            Built with ❤️ using cutting-edge technologies
+        <footer className="text-center mt-12 card">
+          <p
+            className="text-[15px] font-medium mb-2"
+            style={{ color: "var(--ink)" }}
+          >
+            Built with React, the Web Speech API, and a bit of NLP
           </p>
-          <div className="flex justify-center gap-4 text-sm text-white opacity-80">
-            <span>⚛️ React</span>
+          <div
+            className="flex justify-center gap-4 text-[13px]"
+            style={{ color: "var(--ink-dim)" }}
+          >
+            <span>React</span>
             <span>•</span>
-            <span>🎤 Web Speech API</span>
+            <span>Web Speech API</span>
             <span>•</span>
-            <span>🎨 Tailwind CSS</span>
+            <span>Tailwind CSS</span>
             <span>•</span>
-            <span>🧠 NLP</span>
+            <span>NLP</span>
           </div>
-        </div>
+        </footer>
       </div>
     </div>
   );
